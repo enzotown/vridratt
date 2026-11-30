@@ -148,21 +148,10 @@
   }
 
   function say(text, avbryt) {
-    if (window.__rost && window.__rost(text, avbryt)) return;
-    if (!('speechSynthesis' in window)) return;
-    try {
-      if (avbryt) window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'sv-SE';
-      u.rate = 0.92;
-      u.pitch = 1.05;
-      var r = (window.speechSynthesis.getVoices() || []).filter(function (v) {
-        return /sv[-_]SE/i.test(v.lang) || /swedish|svenska/i.test(v.name);
-      })[0];
-      if (r) u.voice = r;
-      window.speechSynthesis.speak(u);
-    } catch (e) { /* tyst */ }
-  }
+  /* rösten är en inspelad mp3-fil (Shipholm TTS) – saknas den är appen tyst */
+  if (!text) return;
+  if (window.__rost && window.__rost(text)) return;
+}
 
   /* ---------------- layout ---------------- */
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -507,7 +496,7 @@
       ts -= 1;
       ctx.font = '800 ' + ts + 'px "Trebuchet MS", ui-rounded, system-ui, sans-serif';
     }
-    ctx.fillText(txt, L.m, L.topBar * 0.5);
+    ctx.fillText(txt, Math.max(84, L.m), L.topBar * 0.5);
     ctx.restore();
     drawStjar();
   }
