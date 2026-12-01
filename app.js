@@ -354,8 +354,9 @@
     ac();
     var p = pos(e);
     if (G.fas === 'intro') {
-      if (!L.start || Math.hypot(p.x - L.start.x, p.y - L.start.y) < L.start.r * 1.8 ||
-          p.y > L.start.y - L.start.r * 1.2) startSpel();
+      /* Ett barn trycker på det som rör sig (demon) – inte på en liten knapp.
+         Därför startar hela introskärmen spelet, var man än trycker. */
+      startSpel();
       return;
     }
     if (G.fas === 'fest') {
@@ -691,37 +692,50 @@
   }
 
   function drawIntro(t) {
-    var titelY = H * 0.17;
+    var titelY = H * 0.155;
     textFit('Vrid rätt', W / 2, titelY, W * 0.8, clamp(Math.min(W, H) * 0.115, 28, 70), COL.ink, 800);
     textFit('vrid biten tills den passar', W / 2, titelY + clamp(H * 0.075, 22, 50),
             W * 0.82, clamp(Math.min(W, H) * 0.038, 11, 23), COL.muted, 700);
 
     /* demonstration: en bit i taget som vrider sig långsamt, med skuggan bredvid */
-    var s = clamp(Math.min(W, H) * 0.20, 60, 150);
-    var cy = H * 0.52;
+    var s = clamp(Math.min(W, H) * 0.235, 66, 165);
+    var cy = H * 0.47;
     var dx = Math.min(W * 0.19, s * 1.15);
     var demoId = ORDNING[Math.floor(t / 1.8) % ORDNING.length];
     ritaForm(demoId, W / 2 - dx, cy, s, 0, '#5d4a3a', '#4a382c');
     ritaForm(demoId, W / 2 + dx, cy, s, (t * 42) % 360, FORM[demoId].col, '#4a382c');
 
     var kw = clamp(Math.min(W, H) * 0.17, 62, 130);
-    var kx = clamp(W * 0.14, kw * 0.7, W * 0.28), ky = H * 0.95;
+    var kx = clamp(W * 0.13, kw * 0.7, W * 0.26), ky = H * 0.955;
     ctx.save(); ctx.globalAlpha = 0.15;
     ell(kx, ky - 2, kw * 0.26, kw * 0.05, '#3f3a34');
     ctx.restore();
     K(kx, ky, kw, { wave: 0.5 + 0.5 * Math.sin(t * 5) });
 
-    var br = clamp(Math.min(W, H) * 0.085, 30, 58);
-    var bx = W * 0.66, by = H * 0.85;
+    /* Startknappen sitter mitt på skärmen, stor nog för ett barnfinger, med en
+       pulserande ring. Hela skärmen startar spelet (se pointerdown), knappen är
+       bara den tydliga platsen att sikta på. */
+    var br = clamp(Math.min(W, H) * 0.105, 34, 66);
+    var bx = W / 2, by = H * (L.land ? 0.80 : 0.745);
+    var ring = (t * 0.55) % 1;
+    ctx.save();
+    ctx.globalAlpha = 0.28 * (1 - ring);
+    ctx.strokeStyle = COL.teal;
+    ctx.lineWidth = Math.max(3, br * 0.09);
+    ctx.beginPath(); ctx.arc(bx, by, br * (1.05 + ring * 0.55), 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
     drawVidare(bx, by, br, 'play', t);
     L.start = { x: bx, y: by, r: br };
-    var ty = by + br + clamp(H * 0.042, 14, 30);
+
+    var fs = clamp(Math.min(W, H) * 0.030, 11, 17);
+    var ty = by + br + clamp(H * 0.045, 16, 30);
+    if (ty > H - 22) ty = by - br - clamp(H * 0.045, 16, 30);
     ctx.save();
-    ctx.font = '700 ' + clamp(Math.min(W, H) * 0.028, 10, 16) + 'px "Trebuchet MS", sans-serif';
-    var tw = ctx.measureText('tryck för att börja').width + 22;
-    rr(bx - tw / 2, ty - 12, tw, 24, 12, 'rgba(255,250,243,0.85)');
+    ctx.font = '700 ' + fs + 'px "Trebuchet MS", sans-serif';
+    var tw = ctx.measureText('tryck för att börja').width + 26;
+    rr(bx - tw / 2, ty - fs * 0.85, tw, fs * 1.7, fs, 'rgba(255,250,243,0.9)');
     ctx.restore();
-    textFit('tryck för att börja', bx, ty, W * 0.6, clamp(Math.min(W, H) * 0.028, 10, 16), COL.ink, 700);
+    textFit('tryck för att börja', bx, ty, W * 0.6, fs, COL.ink, 700);
   }
 
   function drawFest(t) {
