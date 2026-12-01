@@ -75,17 +75,35 @@
       { e: [50, 26, 27, 24, 0] },
       { p: [[46, 46], [54, 46], [56, 84], [44, 84]] },
       { p: [[43, 82], [57, 82], [57, 92], [43, 92]] }
+    ] },
+    pil: { col: '#4f9ec9', delar: [
+      { p: [[24, 44], [60, 44], [60, 24], [90, 50], [60, 76], [60, 56], [24, 56]] }
+    ] },
+    flagga: { col: '#e98061', delar: [
+      { p: [[32, 8], [41, 8], [41, 94], [32, 94]] },
+      { p: [[41, 12], [86, 20], [86, 42], [41, 48]] }
+    ] },
+    strumpa: { col: '#7bb85c', delar: [
+      { p: [[34, 10], [56, 10], [56, 52], [84, 58], [88, 80], [62, 90], [44, 72], [44, 50], [34, 50]] }
+    ] },
+    vante: { col: '#a2739e', delar: [
+      { p: [[36, 32], [62, 32], [62, 86], [36, 86]] },
+      { c: [49, 28, 13] },
+      { p: [[62, 46], [80, 52], [76, 68], [62, 62]] }
     ] }
   };
 
-  var ORDNING = ['nyckel', 'stovel', 'fisk', 'svamp', 'kanna', 'hammare', 'lov', "sked"];
-  var RUNDOR = [
-    { id: 'nyckel' },
-    { id: 'stovel' },
-    { id: "fisk" },
-    { id: 'svamp' },
-    { id: 'kanna' },
-    { id: 'hammare' }
+  var ORDNING = ['nyckel', 'stovel', 'fisk', 'svamp', 'kanna', 'hammare', 'lov', "sked", 'pil', 'flagga', 'strumpa', 'vante'];
+
+  /* Tre nivåer som blir svårare: fler kvartsvarv kvar att vrida på varje bit.
+     Nivå 1 (lätt) räcker med ett eller två tryck, nivå 3 (svår) kräver tre. */
+  var NIVÅER = [
+    { namn: 'Lätt', varv: [1, 1, 2, 1, 2, 2],
+      bitar: ['nyckel', 'stovel', 'fisk', 'svamp', 'kanna', 'pil'] },
+    { namn: 'Mellan', varv: [2, 2, 3, 2, 3, 3],
+      bitar: ['hammare', 'lov', 'sked', 'flagga', 'strumpa', 'vante'] },
+    { namn: 'Svår', varv: [3, 3, 3, 3, 3, 3],
+      bitar: ['fisk', 'kanna', 'hammare', 'strumpa', 'vante', 'flagga'] }
   ];
   var VILA = 3.2;      /* sekunder efter att biten fallit på plats */
   var HJALP = 8.5;     /* sekunder innan skuggan börjar lysa */
@@ -95,6 +113,7 @@
 
   var G = {
     fas: 'intro',            /* intro | spel | fest */
+    niva: 0,                 /* 0-2: Lätt, Mellan, Svår */
     runda: 0,
     id: null,
     rot: 1,                  /* 0 = rätt, annars antal kvartsvarv kvar */
@@ -200,9 +219,10 @@
 
   /* ---------------- spelgång ---------------- */
   function nyRunda(i) {
+    var nv = NIVÅER[G.niva];
     G.runda = i;
-    G.id = RUNDOR[i].id;
-    G.rot = 1 + Math.floor(Math.random() * 3);   /* 1–3 kvartsvarv kvar */
+    G.id = nv.bitar[i];
+    G.rot = nv.varv[i];                          /* 1–3 kvartsvarv kvar */
     G.rotVis = G.rot * 90;
     G.klarNu = false; G.klarT = 0; G.snap = 0;
     G.hint = 0; G.tid = 0; G.hintSagd = false;
@@ -211,6 +231,7 @@
 
   function startSpel(fromFest) {
     G.fas = 'spel';
+    G.niva = 0;
     G.klar = [false, false, false, false, false, false];
     G.gnistor = []; G.flyg = []; G.festVal = -1;
     nyRunda(0);
@@ -246,9 +267,19 @@
   }
 
   function nastaRunda() {
-    if (G.runda + 1 >= RUNDOR.length) { tillFest(); return; }
+    if (G.runda + 1 >= 6) {
+      if (G.niva + 1 < NIVÅER.length) {
+        G.niva++;
+        G.klar = [false, false, false, false, false, false];
+        nyRunda(0);
+        say('Nivå ' + (G.niva + 1) + '! Nu blir det svårare.', true);
+      } else {
+        tillFest();
+      }
+      return;
+    }
     nyRunda(G.runda + 1);
-    if (G.runda === RUNDOR.length - 1) say('Sista biten nu!', true);
+    if (G.runda === 5) say('Sista biten nu!', true);
   }
 
   function tillFest() {
@@ -275,7 +306,7 @@
   function byggFest() {
     var top = L.topBar + clamp(H * 0.075, 26, 56);
     var botten = clamp(H * 0.20, 70, 150);
-    var cols = L.land ? 4 : 4, rows = 2;
+    var cols = 4, rows = Math.ceil(ORDNING.length / cols);
     var gap = clamp(Math.min(W, H) * 0.022, 8, 22);
     var availW = W - 2 * L.m;
     var availH = H - top - botten;
@@ -606,8 +637,21 @@
     }
   }
 
+  function drawNiva() {
+    var nv = NIVÅER[G.niva];
+    if (!nv) return;
+    var ts = clamp(Math.min(W, H) * 0.030, 11, 17);
+    ctx.save();
+    ctx.font = '700 ' + Math.round(ts) + 'px "Trebuchet MS", ui-rounded, system-ui, sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.muted;
+    ctx.fillText('Nivå ' + (G.niva + 1) + ' · ' + nv.namn, Math.max(84, L.m), L.topBar * 0.5 + clamp(Math.min(W, H) * 0.052, 13, 26) * 0.86);
+    ctx.restore();
+  }
+
   function drawSpel(t) {
     drawHuvud();
+    drawNiva();
     drawBrada();
     drawSkugga(t);
     drawTallrik(t);
@@ -652,12 +696,13 @@
     textFit('vrid biten tills den passar', W / 2, titelY + clamp(H * 0.075, 22, 50),
             W * 0.82, clamp(Math.min(W, H) * 0.038, 11, 23), COL.muted, 700);
 
-    /* demonstration: en nyckel som vrider sig långsamt, med skuggan bredvid */
+    /* demonstration: en bit i taget som vrider sig långsamt, med skuggan bredvid */
     var s = clamp(Math.min(W, H) * 0.20, 60, 150);
     var cy = H * 0.52;
     var dx = Math.min(W * 0.19, s * 1.15);
-    ritaForm('nyckel', W / 2 - dx, cy, s, 0, '#5d4a3a', '#4a382c');
-    ritaForm('nyckel', W / 2 + dx, cy, s, (t * 42) % 360, FORM.nyckel.col, '#4a382c');
+    var demoId = ORDNING[Math.floor(t / 1.8) % ORDNING.length];
+    ritaForm(demoId, W / 2 - dx, cy, s, 0, '#5d4a3a', '#4a382c');
+    ritaForm(demoId, W / 2 + dx, cy, s, (t * 42) % 360, FORM[demoId].col, '#4a382c');
 
     var kw = clamp(Math.min(W, H) * 0.17, 62, 130);
     var kx = clamp(W * 0.14, kw * 0.7, W * 0.28), ky = H * 0.95;
@@ -830,7 +875,7 @@
   window.__vr = {
     state: function () {
       return {
-        fas: G.fas, runda: G.runda, id: G.id, rot: G.rot, rotVis: Math.round(G.rotVis),
+        fas: G.fas, niva: G.niva, runda: G.runda, id: G.id, rot: G.rot, rotVis: Math.round(G.rotVis),
         klarNu: G.klarNu, klar: G.klar.slice(), hint: G.hint, W: W, H: H,
         bit: { x: Math.round((G.klarNu ? L.hol : L.tray).x), y: Math.round((G.klarNu ? L.hol : L.tray).y), s: Math.round(L.tray.s), r: Math.round(L.tray.s * 0.78) },
         hol: { x: Math.round(L.hol.x), y: Math.round(L.hol.y), s: Math.round(L.hol.s) },
@@ -850,6 +895,7 @@
     nasta: function () { G.klarNu = false; G.klarT = 0; nastaRunda(); return this.state(); },
     fest: function () { tillFest(); return this.state(); },
     runda: function (i) { nyRunda(i); return this.state(); },
+    niva: function (i) { G.niva = Math.max(0, Math.min(NIVÅER.length - 1, i)); G.klar = [false, false, false, false, false, false]; nyRunda(0); return this.state(); },
     auto: function (v) { G.auto = v !== false; return G.auto; },
     hinta: function () { G.hint = 1; return this.state(); },
     errs: function () { return errs.slice(); },
