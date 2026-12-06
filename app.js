@@ -19,6 +19,8 @@
   var ctx = cv.getContext('2d');
   var errs = [];
   window.__errs = errs;
+  /* Skolappar's snippet (kotten.js from skolappar.org): anonymous counts of rounds for class mode */
+  var report = function (name, value) { if (window.skolappar) window.skolappar.event(name, value); };
 
   var COL = {
     sky1: '#f6ecdb', sky2: '#fdf8ee',
@@ -235,6 +237,7 @@
     G.klar = [false, false, false, false, false, false];
     G.gnistor = []; G.flyg = []; G.festVal = -1;
     nyRunda(0);
+    report('round_start'); report('level', 1);
     if (!fromFest) say('Tryck på biten och vrid den tills den passar.', true);
     else say('Nu igen!', true);
   }
@@ -268,10 +271,12 @@
 
   function nastaRunda() {
     if (G.runda + 1 >= 6) {
+      report('round_done', 100);
       if (G.niva + 1 < NIVÅER.length) {
         G.niva++;
         G.klar = [false, false, false, false, false, false];
         nyRunda(0);
+        report('round_start'); report('level', G.niva + 1);
         say('Nivå ' + (G.niva + 1) + '! Nu blir det svårare.', true);
       } else {
         tillFest();
@@ -857,6 +862,7 @@
       G.tid += dt;
       if (G.tid > HJALP && !G.hintSagd) {
         G.hintSagd = true; G.hint = 1;
+        report('hint');
         say('Titta på skuggan!', true);
       }
     }
